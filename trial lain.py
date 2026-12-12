@@ -163,25 +163,48 @@ bank_soal_bisindo = [
     {"file_gambar": "gambar/bisindo/Z.png", "jawaban_benar": "Z", "pilihan": ["Z", "S", "N", "X"], "petunjuk": "Jari telunjuk membentuk garis zig-zag huruf Z."}
 ]
 
-# 2. PENYIMPANAN & VARIABEL STATUS GAME
-FILE_AKUN = "akun_user.json"
+# 2. CLASS MANAJER AKUN (OOP) & PENYIMPANAN DATA
+class ManajerAkun:
+    def __init__(self, nama_file="akun_user.json"):
+        self.nama_file = nama_file
+        self.database = self.muat_akun()
 
-def muat_akun():
-    if os.path.exists(FILE_AKUN):
-        try:
-            with open(FILE_AKUN, "r") as f:
-                data = json.load(f)
-                if isinstance(data, dict):
-                    return data
-        except Exception:
-            pass
-    return {}
+    def muat_akun(self):
+        if os.path.exists(self.nama_file):
+            try:
+                with open(self.nama_file, "r") as f:
+                    data = json.load(f)
+                    if isinstance(data, dict):
+                        return data
+            except Exception:
+                pass
+        return {}
 
-def simpan_akun(data):
-    with open(FILE_AKUN, "w") as f:
-        json.dump(data, f, indent=4)
+    def simpan_akun(self):
+        with open(self.nama_file, "w") as f:
+            json.dump(self.database, f, indent=4)
 
-database_akun = muat_akun()
+    def hash_password(self, password):
+        return hashlib.sha256(password.encode('utf-8')).hexdigest()
+
+    def daftar_akun_baru(self, username, email, password):
+        if email in self.database:
+            return False
+        self.database[email] = {
+            "username": username,
+            "password": self.hash_password(password)
+        }
+        self.simpan_akun()
+        return True
+
+    def verifikasi_login(self, email, password):
+        if email in self.database and self.database[email]["password"] == self.hash_password(password):
+            return self.database[email]["username"]
+        return None
+
+
+# Membuat objek dari class ManajerAkun
+pengelola_akun = ManajerAkun("akun_user.json")
 user_aktif = ""
 username_aktif = ""
 
@@ -222,9 +245,6 @@ def tampilkan_halaman(halaman_tujuan):
         frame.pack_forget()
     halaman_tujuan.pack(expand=True, fill="both")
 
-def hash_password(password):
-    return hashlib.sha256(password.encode('utf-8')).hexdigest()
-
 def proses_daftar():
     username = reg_username.get().strip()
     email = reg_email.get().strip()
@@ -243,15 +263,10 @@ def proses_daftar():
     if password != konfirmasi:
         custom_popup("Gagal", "Konfirmasi kata sandi tidak cocok!", tipe="error")
         return
-    if email in database_akun:
+    if not pengelola_akun.daftar_akun_baru(username, email, password):
         custom_popup("Gagal", "Email sudah terdaftar! Silakan masuk ke akun.", tipe="error")
         return
 
-    database_akun[email] = {
-        "username": username,
-        "password": hash_password(password)
-    }
-    simpan_akun(database_akun)
     custom_popup("Berhasil", f"Akun '{username}' berhasil dibuat! Silakan masuk.", tipe="sukses")
 
     reg_username.delete(0, tk.END)
@@ -270,16 +285,18 @@ def cek_login():
 
     if not email_input or not pass_input:
         custom_popup("Data Belum Lengkap", "Email dan kata sandi tidak boleh kosong!", tipe="peringatan")
-    elif not database_akun:
+    elif not pengelola_akun.database:
         custom_popup("Belum Ada Akun", "Belum ada akun terdaftar! Silakan buat akun baru terlebih dahulu.", tipe="error")
-    elif email_input in database_akun and database_akun[email_input]["password"] == hash_password(pass_input):
-        user_aktif = email_input
-        username_aktif = database_akun[email_input]["username"]
-        label_sapa_user.config(text=f"Selamat belajar, {username_aktif}.")
-        label_avatar_home.config(text=username_aktif[0].upper())
-        tampilkan_halaman(frame_home)
     else:
-        custom_popup("Gagal", "Email atau kata sandi salah!", tipe="error")
+        nama_pengguna = pengelola_akun.verifikasi_login(email_input, pass_input)
+        if nama_pengguna:
+            user_aktif = email_input
+            username_aktif = nama_pengguna
+            label_sapa_user.config(text=f"Selamat belajar, {username_aktif}.")
+            label_avatar_home.config(text=username_aktif[0].upper())
+            tampilkan_halaman(frame_home)
+        else:
+            custom_popup("Gagal", "Email atau kata sandi salah!", tipe="error")
 
 def proses_logout():
     def eksekusi_logout():
@@ -292,7 +309,7 @@ def proses_logout():
 
     custom_popup(
         "Konfirmasi Logout",
-        "Apakah kamu yakin ingin keluar dari akun ini?",
+        "Apakah kamu yakin akan keluar?",
         tipe="error",
         konfirmasi=True,
         aksi_ya=eksekusi_logout
@@ -566,7 +583,6 @@ def buka_popup_pause():
     body_pause = tk.Frame(popup, bg=BG_CREAM, padx=24, pady=18)
     body_pause.pack(expand=True, fill="both")
 
-    # Teks dimasukkan ke dalam body_pause agar posisinya di atas tombol
     tk.Label(
         body_pause, text="Soal dan opsi jawaban ditutup sementara.\nTekan tombol di bawah untuk melanjutkan.",
         font=("Arial", 10), bg=BG_CREAM, fg=TEXT_DARK,
