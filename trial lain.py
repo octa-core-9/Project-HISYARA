@@ -330,6 +330,7 @@ def pilih_bahasa(bahasa):
         label_badge_kursus.config(text="B", bg=SAND_BEIGE)
         label_desc_kursus.config(text="Bahasa Isyarat Indonesia — Pelajari alfabet dasar ekspresif dari A sampai Z.")
 
+    btn_lanjut_banner.configure(text=f"Lanjutkan {bahasa_aktif}  ›")
     label_judul_mode.config(text=bahasa_aktif)
     tampilkan_halaman(frame_pilih_mode)
 
@@ -898,11 +899,12 @@ tk.Label(kiri_banner, text="LANJUTKAN BELAJAR", font=("Arial", 9, "bold"), bg=GR
 tk.Label(kiri_banner, text="Alfabet Dasar (A - Z)", font=("Georgia", 20, "bold"), bg=GREEN_DARK, fg=CARD_WHITE).pack(anchor="w", pady=(4, 4))
 tk.Label(kiri_banner, text="Kuasai 26 huruf dasar isyarat tangan untuk pemula.", font=("Arial", 10), bg=GREEN_DARK, fg="#D4E2D9").pack(anchor="w", pady=(0, 14))
 
-ctk.CTkButton(
-    kiri_banner, text="Lanjutkan SIBI  ›", command=lambda: pilih_bahasa("SIBI"),
+btn_lanjut_banner = ctk.CTkButton(
+    kiri_banner, text="Lanjutkan SIBI  ›", command=lambda: pilih_bahasa(bahasa_aktif),
     font=("Arial", 11, "bold"), fg_color="#2D5A3E", hover_color="#3A704E",
-    text_color=CARD_WHITE, bg_color=GREEN_DARK, width=140, height=34, corner_radius=17
-).pack(anchor="w")
+    text_color=CARD_WHITE, bg_color=GREEN_DARK, width=155, height=34, corner_radius=17
+)
+btn_lanjut_banner.pack(anchor="w")
 
 tk.Label(banner_home, text="✋", font=("Arial", 46), bg=GREEN_DARK).pack(side="right", padx=15)
 
